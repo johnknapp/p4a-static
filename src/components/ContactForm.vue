@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 
 // Keep in sync with CONTACT_SUBJECTS in the BE (app/routes/contact.py)
 const subjectOptions = [
@@ -33,6 +33,19 @@ const selectClasses = {
   selectIcon: '$reset absolute right-3 top-1/2 -translate-y-1/2 flex w-5 h-5 pointer-events-none text-p4a-ink [&>svg]:w-full [&>svg]:h-full [&_path]:stroke-current [&_path]:stroke-[0.75]',
 }
 
+// Time trap: signed load-time token from the BE; it rejects submits sooner than 3s after load
+const formToken = ref<string | null>(null)
+onMounted(async () => {
+  try {
+    const res = await fetch(`${import.meta.env.PUBLIC_CONTACT_ENDPOINT_URL}/token`, {
+      headers: { 'x-api-key': import.meta.env.PUBLIC_P4A_API_KEY },
+    })
+    if (res.ok) formToken.value = (await res.json()).token
+  } catch {
+    // submit will report the error
+  }
+})
+
 const isSubmitted = ref(false)
 const isSending = ref(false)
 const errorMessage = ref('')
@@ -54,6 +67,7 @@ const submitForm = async (data: any) => {
         subject: data.subject,
         message: data.message,
         website: data.website || null, // honeypot
+        token: formToken.value,          // time trap
       }),
     })
     if (!response.ok) {
