@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContactForm from '../components/ContactForm.vue';
+---
+
+<Layout title="P4A — Get in touch">
+  <main>
+    <div class="container pt-24">
+      <div class="max-w-3xl mx-auto">
+        <header class="mb-12">
+          <h1 class="mb-3 text-4xl text-p4a-ink font-bold">Get in touch</h1>
+          <p class="text-xl max-w-prose leading-relaxed tracking-wider">
+            We welcome your questions, feedback, and interest in Playbook for America. Whether you're curious about our platform, interested in getting involved, or exploring ways to collaborate, we'd love to hear from you.
+          </p>
+        </header>
+        <ContactForm client:load />
+      </div>
+    </div>
+  </main>
+</Layout>

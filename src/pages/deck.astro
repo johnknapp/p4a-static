@@ -17,8 +17,8 @@ import PDFViewer from '../components/PDFViewer.astro';
           </p>
         </header>
       </div>
-      <!-- PDF only: widens from 3xl to 4xl on hover, stays centered; text column above is unaffected -->
-      <div class="max-w-3xl hover:max-w-5xl mx-auto transition-all duration-300">
+      <!-- PDF only: widens 3xl -> 5xl on hover (100ms), eases back slowly on leave (200ms); text column above is unaffected -->
+      <div class="max-w-3xl hover:max-w-5xl mx-auto transition-all duration-[200ms] hover:duration-100">
         <PDFViewer src="/reinventing_civic_problem_solving.pdf" title="Reinventing Civic Problem Solving" />
       </div>
     </div>
