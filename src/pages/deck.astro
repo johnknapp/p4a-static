@@ -1,0 +1,26 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PDFViewer from '../components/PDFViewer.astro';
+---
+
+<Layout title="A quick introduction to Playbook for America">
+  <main>
+    <div class="container pt-24">
+      <div class="max-w-3xl mx-auto">
+        <header class="mb-12">
+          <h1 class="mb-3 text-4xl text-p4a-ink font-bold">Reinventing civic problem-solving</h1>
+          <p class="text-xl max-w-prose leading-relaxed tracking-wider">
+            Playbook for America (P4A) is an independent, nonpartisan civic technology platform that empowers everyday Americans to help solve public problems. By combining citizen insight, collective intelligence, and AI, we turn promising ideas into actionable Playbooks designed for measurable public impact.
+          </p>
+          <p class="mt-4 text-xl max-w-prose leading-relaxed tracking-wider">
+            Explore our five-slide introduction below or download a copy to share.
+          </p>
+        </header>
+      </div>
+      <!-- PDF only: widens from 3xl to 4xl on hover, stays centered; text column above is unaffected -->
+      <div class="max-w-3xl hover:max-w-5xl mx-auto transition-all duration-300">
+        <PDFViewer src="/reinventing_civic_problem_solving.pdf" title="Reinventing Civic Problem Solving" />
+      </div>
+    </div>
+  </main>
+</Layout>

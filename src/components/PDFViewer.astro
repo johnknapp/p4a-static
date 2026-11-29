@@ -1,0 +1,158 @@
+---
+/**
+ * PDFViewer — renders a PDF one page at a time with PDF.js (pdfjs-dist).
+ * Controls: previous / next (also ← → keys), page count, full screen, download.
+ *
+ * Usage: <PDFViewer src="/introducing_p4a.pdf" title="Introducing Playbook for America" />
+ */
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  src: string;
+  title?: string;
+}
+
+const { src, title = 'Document' } = Astro.props;
+---
+
+<div
+  class="pdf-viewer bg-p4a-surface border border-p4a-body-text rounded-xl shadow-lg p-3 flex flex-col gap-3"
+  data-src={src}
+  tabindex="0"
+  aria-label={`${title} viewer`}
+>
+  <div class="pdf-stage relative flex items-center justify-center rounded-lg overflow-hidden bg-p4a-card min-h-48">
+    <canvas class="pdf-canvas block w-full h-auto rounded-lg" aria-label={title}></canvas>
+    <div class="pdf-loading absolute inset-0 flex items-center justify-center text-p4a-faint">
+      <Icon class="text-2xl animate-spin" name="ph:spinner" />
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between text-p4a-body-text">
+    <div class="flex items-center gap-2">
+      <button type="button" class="pdf-prev p-1.5 rounded-md hover:bg-p4a-card disabled:opacity-40 disabled:cursor-not-allowed transition-colors" aria-label="Previous page">
+        <Icon class="text-xl" name="ph:caret-left" />
+      </button>
+      <span class="pdf-count min-w-14 text-center tabular-nums font-medium">– / –</span>
+      <button type="button" class="pdf-next p-1.5 rounded-md hover:bg-p4a-card disabled:opacity-40 disabled:cursor-not-allowed transition-colors" aria-label="Next page">
+        <Icon class="text-xl" name="ph:caret-right" />
+      </button>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" class="pdf-fullscreen p-1.5 rounded-md hover:bg-p4a-card transition-colors" aria-label="Full screen">
+        <Icon class="text-xl" name="ph:corners-out" />
+      </button>
+      <a href={src} download class="p-1.5 rounded-md hover:bg-p4a-card transition-colors" aria-label="Download PDF">
+        <Icon class="text-xl" name="ph:download-simple" />
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import * as pdfjsLib from 'pdfjs-dist';
+  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+  async function initViewer(root: HTMLElement) {
+    const src = root.dataset.src!;
+    const stage = root.querySelector<HTMLElement>('.pdf-stage')!;
+    const canvas = root.querySelector<HTMLCanvasElement>('.pdf-canvas')!;
+    const loading = root.querySelector<HTMLElement>('.pdf-loading')!;
+    const count = root.querySelector<HTMLElement>('.pdf-count')!;
+    const prevBtn = root.querySelector<HTMLButtonElement>('.pdf-prev')!;
+    const nextBtn = root.querySelector<HTMLButtonElement>('.pdf-next')!;
+    const fullBtn = root.querySelector<HTMLButtonElement>('.pdf-fullscreen')!;
+
+    const pdf = await pdfjsLib.getDocument(src).promise;
+    let pageNum = 1;
+    let renderTask: ReturnType<pdfjsLib.PDFPageProxy['render']> | null = null;
+
+    // Draw once at a generous width; CSS (w-full h-auto) shrinks it smoothly to the box.
+    // Only redraw when the box grows wider than what was drawn (e.g. full screen).
+    const MIN_DRAW_WIDTH = 1024; // CSS px, ~max-w-5xl
+    let drawnWidth = 0;
+    const targetWidth = () =>
+      Math.max(MIN_DRAW_WIDTH, document.fullscreenElement === root ? window.innerWidth : stage.clientWidth);
+
+    async function render() {
+      const page = await pdf.getPage(pageNum);
+      const base = page.getViewport({ scale: 1 });
+
+      const width = targetWidth();
+      const viewport = page.getViewport({ scale: width / base.width });
+      const ratio = window.devicePixelRatio || 1;
+
+      canvas.width = Math.floor(viewport.width * ratio);
+      canvas.height = Math.floor(viewport.height * ratio);
+      drawnWidth = width;
+
+      renderTask?.cancel();
+      renderTask = page.render({
+        canvas,
+        canvasContext: canvas.getContext('2d')!,
+        viewport,
+        transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : undefined,
+      });
+      try {
+        await renderTask.promise;
+      } catch {
+        return; // superseded by a newer render
+      }
+      loading.classList.add('hidden');
+      count.textContent = `${pageNum} / ${pdf.numPages}`;
+      prevBtn.disabled = pageNum <= 1;
+      nextBtn.disabled = pageNum >= pdf.numPages;
+    }
+
+    const go = (delta: number) => {
+      const next = Math.min(Math.max(pageNum + delta, 1), pdf.numPages);
+      if (next !== pageNum) { pageNum = next; render(); }
+    };
+
+    prevBtn.addEventListener('click', () => go(-1));
+    nextBtn.addEventListener('click', () => go(1));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    });
+    fullBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else root.requestFullscreen?.();
+    });
+    const redrawIfLarger = () => { if (targetWidth() > drawnWidth) render(); };
+    document.addEventListener('fullscreenchange', redrawIfLarger);
+
+    let resizeTimer: ReturnType<typeof setTimeout>;
+    new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(redrawIfLarger, 150);
+    }).observe(stage);
+
+    await render();
+  }
+
+  document.querySelectorAll<HTMLElement>('.pdf-viewer').forEach((root) => {
+    initViewer(root).catch((err) => {
+      console.error('PDFViewer failed to load', err);
+      const loading = root.querySelector<HTMLElement>('.pdf-loading');
+      if (loading) loading.textContent = 'Unable to display this document — use the download button.';
+    });
+  });
+</script>
+
+<style>
+  /* Full screen: center the slide on a dark background */
+  .pdf-viewer:fullscreen {
+    justify-content: center;
+    border-radius: 0;
+    background: var(--color-p4a-navy);
+  }
+  /* Full screen: fit the slide to the screen height too (aspect ratio preserved) */
+  .pdf-viewer:fullscreen .pdf-canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 5rem);
+  }
+</style>
