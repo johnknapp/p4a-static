@@ -16,6 +16,18 @@ const interestOptions = [
   'Other'
 ]
 
+const commitments = ref<string[]>([])
+const commitmentOptions = [
+  'Actively use the P4A platform',
+  'Contribute Issues and Ideas',
+  "Engage with other members' contributions",
+  'Participate in a private Slack community and provide feedback'
+]
+// Non-empty only when all four are checked — the hidden required field blocks the step until then
+const commitmentsComplete = computed(() =>
+  commitmentOptions.every(o => commitments.value.includes(o)) ? 'all' : ''
+)
+
 const toggleInterest = (option: string) => {
   const index = interests.value.indexOf(option)
   if (index > -1) {
@@ -44,6 +56,7 @@ const submitForm = async (formData: any) => {
         'LinkedIn': stepData.about_you?.linkedin || '',
         'Referred by': stepData.about_you?.referred_by || '',
         'Interests': interestList,
+        'Commitments': commitmentOptions.filter(o => commitments.value.includes(o)),
         'Other interest': stepData.your_interest?.interestOtherText || '',
         'Additional notes': stepData.your_interest?.notes || ''
       }
@@ -173,7 +186,40 @@ const submitForm = async (formData: any) => {
           />
         </FormKit>
 
-        <!-- Step 2: About you -->
+        <!-- Step 2: Your commitment -->
+        <FormKit type="step" name="your_commitment" label="Your commitment">
+
+          <fieldset class="mb-8 p-4 border border-p4a-body-text rounded-lg">
+            <legend class="px-2 font-semibold text-p4a-subtle">As a P4A Insider, I'm willing to:</legend>
+            <p class="text-sm mb-4">All four entries are required</p>
+            <div class="space-y-2">
+              <label
+                v-for="option in commitmentOptions"
+                :key="option"
+                class="flex items-center cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  :value="option"
+                  v-model="commitments"
+                  class="w-5 h-5 mr-3 shrink-0"
+                />
+                <span class="text-p4a-subtle">{{ option }}</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Hidden field — blocks step advancement until all four are checked -->
+          <FormKit
+            type="hidden"
+            name="commitments"
+            v-model="commitmentsComplete"
+            validation="required"
+            :validation-messages="{ required: 'Please check all four to continue.' }"
+          />
+        </FormKit>
+
+        <!-- Step 3: About you -->
         <FormKit type="step" name="about_you" label="About you">
 
           <FormKit

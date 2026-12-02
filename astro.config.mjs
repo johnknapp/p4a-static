@@ -8,6 +8,17 @@ import formkitConfig from './src/formkit.config';
 export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      rollupOptions: {
+        output: {
+          // Apache here serves .mjs without a Content-Type, which breaks the PDF.js module worker; emit as .js
+          assetFileNames: (info) =>
+            info.names?.[0]?.endsWith('.mjs')
+              ? '_astro/[name].[hash].js'
+              : '_astro/[name].[hash][extname]',
+        },
+      },
+    },
   },
   integrations: [
     icon(),
