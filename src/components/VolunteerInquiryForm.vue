@@ -56,12 +56,12 @@ const toggleStrength = (strength: string) => {
   const index = selectedStrengths.value.indexOf(strength)
   if (index > -1) {
     selectedStrengths.value.splice(index, 1)
-  } else if (selectedStrengths.value.length < 5) {
+  } else if (selectedStrengths.value.length < 8) {
     selectedStrengths.value.push(strength)
   }
 }
 
-const strengthsCount = computed(() => `${selectedStrengths.value.length}/5`)
+const strengthsCount = computed(() => `${selectedStrengths.value.length}/8`)
 const strengthsString = computed(() => selectedStrengths.value.join(', '))
 
 const submitForm = async (formData: any) => {
@@ -200,19 +200,19 @@ const submitForm = async (formData: any) => {
           <FormKit type="hidden" name="strengths" v-model="strengthsString" />
 
           <!-- Contribution -->
-          <fieldset class="mb-12 p-4 border border-p4a-body-text rounded-lg">
+          <fieldset class="mb-12 p-4 border border-p4a-body-text rounded-lg min-w-0">
             <legend class="px-2 font-semibold text-xl">Tell us what you like to do</legend>
             <p class="text-sm mb-1">Choose your 1st favorite skill and optionally choose your 2nd favorite skill</p>
             <p class="text-sm italic text-p4a-faint mb-4">Most people are flexible in at least one other area.</p>
 
             <div class="space-y-3">
-              <div class="grid grid-cols-[1fr_100px_100px] gap-4 items-center font-semibold mb-2">
+              <div class="grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 sm:grid-cols-[minmax(0,1fr)_100px_100px] sm:gap-4 items-center font-semibold mb-2">
                 <div></div>
                 <div class="text-center">First</div>
                 <div class="text-center">Second</div>
               </div>
 
-              <div v-for="skill in skills" :key="skill" class="grid grid-cols-[1fr_100px_100px] gap-4 items-center">
+              <div v-for="skill in skills" :key="skill" class="grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 sm:grid-cols-[minmax(0,1fr)_100px_100px] sm:gap-4 items-center">
                 <div>{{ skill }}</div>
                 <div class="flex justify-center">
                   <input
@@ -235,7 +235,7 @@ const submitForm = async (formData: any) => {
               </div>
             </div>
 
-            <div v-if="showRemoveLink" class="mt-3 grid grid-cols-[1fr_100px_100px] gap-4">
+            <div v-if="showRemoveLink" class="mt-3 grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 sm:grid-cols-[minmax(0,1fr)_100px_100px] sm:gap-4">
               <div></div>
               <div></div>
               <div class="flex justify-center">
@@ -251,9 +251,9 @@ const submitForm = async (formData: any) => {
           </fieldset>
 
           <!-- Strengths -->
-          <fieldset class="mb-8 p-4 border border-p4a-body-text rounded-lg">
+          <fieldset class="mb-8 p-4 border border-p4a-body-text rounded-lg min-w-0">
             <legend class="px-2 font-semibold text-xl">Tell us your strengths</legend>
-            <p class="text-sm mb-4">Select up to 5 strengths that describe how you naturally show up</p>
+            <p class="text-sm mb-4">Select up to 8 strengths that describe how you naturally show up</p>
 
             <div class="flex flex-wrap gap-2 mb-3">
               <button
@@ -264,10 +264,13 @@ const submitForm = async (formData: any) => {
                 :class="[
                   'px-4 py-2 rounded-full text-sm font-medium transition-colors border',
                   selectedStrengths.includes(strength)
-                    ? 'bg-p4a-muted text-white border-p4a-ink'
-                    : 'bg-p4a-ink text-white border-p4a-muted hover:bg-p4a-accent hover:border-p4a-accent'
+                    ? 'bg-p4a-body-text text-white border-p4a-link'
+                    : 'bg-p4a-muted text-white border-p4a-muted hover:bg-p4a-accent hover:text-white hover:border-p4a-accent',
+                  (!selectedStrengths.includes(strength) && selectedStrengths.length >= 8)
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'cursor-pointer'
                 ]"
-                :disabled="!selectedStrengths.includes(strength) && selectedStrengths.length >= 5"
+                :disabled="!selectedStrengths.includes(strength) && selectedStrengths.length >= 8"
               >
                 {{ strength }}
               </button>
