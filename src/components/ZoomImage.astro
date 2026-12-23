@@ -1,0 +1,65 @@
+---
+// Thumbnail (420px wide) that opens the full-resolution image in a <dialog>.
+// In the dialog the image starts fitted to the screen; tapping it switches to full size (scroll/swipe to pan)
+// and back. Closes on Esc, the ✕ button or a click on the backdrop.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  class?: string;
+}
+
+const { src, alt, class: className = '' } = Astro.props;
+---
+
+<figure class={`w-[420px] max-w-full ${className}`}>
+  <button type="button" data-zoom-open class="block w-full cursor-zoom-in" aria-label={`Enlarge image: ${alt}`}>
+    <Image src={src} alt={alt} width={420} class="w-full h-auto border border-p4a-deep rounded-md" />
+  </button>
+  <figcaption class="mt-1 text-sm text-center">Click to enlarge</figcaption>
+
+  <dialog data-zoom-dialog class="m-auto max-w-[95vw] max-h-[90vh] p-0 bg-transparent backdrop:bg-black/80 overflow-hidden">
+    <div data-zoom-scroll class="max-w-[95vw] max-h-[90vh] overflow-auto">
+      <!-- Full-resolution original, loaded only when the dialog opens -->
+      <img data-zoom-full data-src={src.src} alt={alt} class="block max-w-[95vw] max-h-[90vh] w-auto h-auto rounded-md cursor-zoom-in" />
+    </div>
+    <button type="button" data-zoom-close class="absolute top-2 right-2 w-9 h-9 rounded-full bg-black/60 text-white text-xl leading-none" aria-label="Close">✕</button>
+  </dialog>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('figure:has([data-zoom-dialog])').forEach((fig) => {
+    const dialog = fig.querySelector<HTMLDialogElement>('[data-zoom-dialog]')!
+    const full = fig.querySelector<HTMLImageElement>('[data-zoom-full]')!
+    const scroller = fig.querySelector<HTMLElement>('[data-zoom-scroll]')!
+    const FIT = ['max-w-[95vw]', 'max-h-[90vh]', 'cursor-zoom-in']
+    const setZoomed = (zoomed: boolean) => {
+      FIT.forEach(c => full.classList.toggle(c, !zoomed))
+      full.classList.toggle('cursor-zoom-out', zoomed)
+    }
+
+    fig.querySelector('[data-zoom-open]')!.addEventListener('click', () => {
+      if (!full.src) full.src = full.dataset.src!
+      setZoomed(false)
+      dialog.showModal()
+    })
+
+    // Tap the image: fit ↔ full size, keeping the tapped spot near the middle of the screen when zooming in
+    full.addEventListener('click', (e) => {
+      const zooming = full.classList.contains('cursor-zoom-in')
+      const fx = e.offsetX / full.clientWidth
+      const fy = e.offsetY / full.clientHeight
+      setZoomed(zooming)
+      if (zooming) {
+        scroller.scrollLeft = fx * full.naturalWidth - scroller.clientWidth / 2
+        scroller.scrollTop = fy * full.naturalHeight - scroller.clientHeight / 2
+      }
+    })
+
+    fig.querySelector('[data-zoom-close]')!.addEventListener('click', () => dialog.close())
+    // A click on the backdrop lands on the <dialog> element itself
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close() })
+  })
+</script>

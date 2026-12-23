@@ -1,16 +1,94 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { Image } from 'astro:assets';
-import p4aLifecycle from '../assets/p4a_lifecycle.png';
+import { Icon } from 'astro-icon/components';
+import ZoomImage from '../components/ZoomImage.astro';
+import issues from '../assets/Issue input-to-output composite.png';
+import requirements from '../assets/requirement_detail_composite.png';
+import ideas from '../assets/Idea input-to-output composite.png';
+import playbook from '../assets/issue_to_playbook_composite.png';
 ---
 
-<Layout title="P4A platform structure">
+<Layout title="How-it-works">
   <main>
     <div class="container pt-24">
-      <div class="max-w-4xl mx-auto">
-        <Image src={p4aLifecycle} alt="Playbook for America Lifecycle" />
+      <div class="max-w-3xl mx-auto">
+        <header class="mb-8">
+          <h1 class="mb-3 text-5xl text-p4a-ink font-bold">How it Works</h1>
+          <p class="text-xl max-w-prose leading-relaxed tracking-wider">
+            See how Playbook for America combines citizen participation, human-guided AI and a disciplined problem-solving process to turn community contributions into actionable Playbooks.
+          </p>
+        </header>
+
+        
+        <!-- Five stages -->
+        <div class="grid grid-cols-5 gap-1 sm:gap-2 mb-12">
+          <div class="bg-p4a-link/90 text-white border border-p4a-navy dark:border-p4a-ink rounded-xl flex flex-col items-center justify-center gap-1 sm:gap-0 py-3 sm:py-4 px-0.5 sm:px-1 min-w-0">
+            <Icon class="text-xl sm:text-2xl" name="ph:target" />
+            <div class="font-semibold text-[10px] tracking-tight sm:text-sm sm:tracking-normal md:text-base lg:text-xl">Define</div>
+          </div>
+          <div class="bg-p4a-link/90 text-white border border-p4a-navy dark:border-p4a-ink rounded-xl flex flex-col items-center justify-center gap-1 sm:gap-0 py-3 sm:py-4 px-0.5 sm:px-1 min-w-0">
+            <Icon class="text-xl sm:text-2xl" name="ph:users-three" />
+            <div class="font-semibold text-[10px] tracking-tight sm:text-sm sm:tracking-normal md:text-base lg:text-xl">Crowdsource</div>
+          </div>
+          <div class="bg-p4a-link/90 text-white border border-p4a-navy dark:border-p4a-ink rounded-xl flex flex-col items-center justify-center gap-1 sm:gap-0 py-3 sm:py-4 px-0.5 sm:px-1 min-w-0">
+            <Icon class="text-xl sm:text-2xl" name="ph:file-text" />
+            <div class="font-semibold text-[10px] tracking-tight sm:text-sm sm:tracking-normal md:text-base lg:text-xl">Propose</div>
+          </div>
+          <div class="bg-p4a-link/90 text-white border border-p4a-navy dark:border-p4a-ink rounded-xl flex flex-col items-center justify-center gap-1 sm:gap-0 py-3 sm:py-4 px-0.5 sm:px-1 min-w-0">
+            <Icon class="text-xl sm:text-2xl" name="ph:rocket-launch" />
+            <div class="font-semibold text-[10px] tracking-tight sm:text-sm sm:tracking-normal md:text-base lg:text-xl">Launch</div>
+          </div>
+          <div class="bg-p4a-link/90 text-white border border-p4a-navy dark:border-p4a-ink rounded-xl flex flex-col items-center justify-center gap-1 sm:gap-0 py-3 sm:py-4 px-0.5 sm:px-1 min-w-0">
+            <Icon class="text-xl sm:text-2xl" name="ph:chart-line-up" />
+            <div class="font-semibold text-[10px] tracking-tight sm:text-sm sm:tracking-normal md:text-base lg:text-xl">Deliver</div>
+          </div>
+        </div>
+
+        <hr class="mt-6 mb-12 border-t border-p4a-deep" />
+        
+        <h2 class="mt-12 text-2xl font-semibold text-p4a-body-text">
+          From a concern to a well-defined Issue
+        </h2>
+        <p class="mb-4">
+          Describe a civic problem in your own words. P4A helps clarify the problem, its impact and what a solution needs to accomplish.
+         </p>
+        <ZoomImage class="mx-auto my-4" src={issues} alt="Issue" />
+
+        <h2 class="mt-12 text-2xl font-semibold text-p4a-body-text">
+          From individual Ideas to collective solutions
+        </h2>
+        <p class="mb-4">
+          P4A breaks civic problems into specific solution requirements and identifies where contributions are needed. You don't need to solve an entire Issue. Contribute where your knowledge, skills or perspective can make a difference.
+        </p>
+        <!-- Side by side (top-aligned) on desktop, stacked and centered on mobile -->
+        <div class="my-4 flex flex-col items-center gap-6 md:flex-row md:items-start md:justify-center">
+          <ZoomImage src={requirements} alt="Requirement" />
+          <ZoomImage src={ideas} alt="Idea" />
+        </div>
+
+        <h2 class="mt-12 text-2xl font-semibold text-p4a-body-text">
+          From community Ideas to real-world action
+        </h2>
+        <p class="mb-4">
+          When sufficient solutions exist, P4A synthesizes community contributions into a Playbook proposal for human review and approval.
+        </p>
+        <ZoomImage class="mx-auto my-4" src={playbook} alt="Issue to Playbook" />
+
+        <p class="mb-12">
+          P4A engages execution partners to collaboratively finalize Playbooks, establish responsibilities and success measures, and move into implementation. Progress is tracked, outcomes are measured, and lessons learned inform future Playbooks.
+        </p>
+
+        <h2 class="text-2xl font-semibold text-p4a-body-text text-center">
+          Be part of the solution
+        </h2>
+        <a
+          href="https://app.playbookforamerica.org/start-signup"
+          class="block w-full max-w-2xl mx-auto mt-4 mb-12 px-4 py-3 text-center text-lg font-medium text-white bg-p4a-link hover:bg-p4a-muted rounded-lg transition-colors"
+        >
+          Join Playbook for America for free
+        </a>
+
       </div>
     </div>
-
   </main>
 </Layout>
