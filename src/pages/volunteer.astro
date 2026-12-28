@@ -7,7 +7,7 @@ import VolunteerInquiryForm from '../components/VolunteerInquiryForm.vue';
 <Layout title="Volunteer @ Playbook for America">
   <main>
     <div class="container pt-24">
-      <div class="max-w-3xl mx-auto">
+      <div class="max-w-4xl mx-auto">
         <header class="mb-12">
           <h1 class="mb-3 text-4xl text-p4a-ink font-bold">We're building this together</h1>
           <p class="text-xl max-w-prose leading-relaxed tracking-wider">
@@ -34,10 +34,12 @@ import VolunteerInquiryForm from '../components/VolunteerInquiryForm.vue';
           Tell us about yourself and how you'd like to help.
         </p>
 
-        <div class="flex justify-center">
-          <VolunteerInquiryForm client:load />
-        </div>
-
       </div>
+
+      <!-- Form is wider than the text column (two columns from lg) to reduce scrolling -->
+      <div class="max-w-6xl mx-auto pb-16">
+        <VolunteerInquiryForm client:load />
+      </div>
+    </div>
     </main>
   </Layout>

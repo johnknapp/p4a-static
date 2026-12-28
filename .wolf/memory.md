@@ -108,3 +108,7 @@
 | 08:26 | Edited src/layouts/Layout.astro | 6→6 lines | ~86 |
 | 08:26 | Session end: 20 writes across 3 files (Layout.astro, InsidersForm.vue, insiders.astro) | 10 reads | ~5858 tok |
 | 08:28 | Session end: 20 writes across 3 files (Layout.astro, InsidersForm.vue, insiders.astro) | 10 reads | ~5858 tok |
+| 10:30 | designqc: captured 6 screenshots (271KB, ~15000 tok) | /volunteer | ready for eval | ~0 |
+| 10:35 | designqc: captured 6 screenshots (271KB, ~15000 tok) | /volunteer | ready for eval | ~0 |
+| 10:38 | designqc: captured 6 screenshots (281KB, ~15000 tok) | /volunteer | ready for eval | ~0 |
+| 10:39 | designqc: captured 6 screenshots (281KB, ~15000 tok) | /volunteer | ready for eval | ~0 |

@@ -1,12 +1,8 @@
 <script setup lang="ts">
+// Volunteer inquiry form: plain inputs on one page (no FormKit). The FormKit multi-step version is kept
+// in VolunteerInquiryFormFormKit.vue; to switch back, swap the two file names.
+// Two columns from lg up to reduce scrolling; one column below.
 import { ref, computed } from 'vue'
-import { createMultiStepPlugin } from '@formkit/addons'
-
-const primarySkill = ref('')
-const secondarySkill = ref('')
-const selectedStrengths = ref<string[]>([])
-const availability = ref('')
-const isSubmitted = ref(false)
 
 const skills = [
   'Research & Analysis',
@@ -20,86 +16,74 @@ const skills = [
 ]
 
 const strengths = [
-  'Adaptability',
-  'Analytical',
-  'Communication',
-  'Courage',
-  'Creativity',
-  'Curiosity',
-  'Empathy',
-  'Fairness',
-  'Integrity',
-  'Judgment',
-  'Leadership',
-  'Organization',
-  'Perseverance',
-  'Relationship-Building',
-  'Strategic Perspective',
-  'Teamwork'
+  'Adaptability', 'Analytical', 'Communication', 'Courage', 'Creativity', 'Curiosity', 'Empathy', 'Fairness',
+  'Integrity', 'Judgment', 'Leadership', 'Organization', 'Perseverance', 'Relationship-Building',
+  'Strategic Perspective', 'Teamwork'
 ]
+const MAX_STRENGTHS = 8
 
-const availabilityOptions = [
-  { label: '1–2 hours', value: '1–2 hours' },
-  { label: '3–5 hours', value: '3–5 hours' },
-  { label: '5–10 hours', value: '5–10 hours' },
-  { label: '10+ hours', value: '10+ hours' },
-  { label: 'It varies', value: 'It varies' }
-]
+const availabilityOptions = ['1–2 hours', '3–5 hours', '5–10 hours', '10+ hours', 'It varies']
 
-const showRemoveLink = computed(() => secondarySkill.value !== '')
+const introduction = ref('')
+const availability = ref('')
+const primarySkill = ref('')
+const secondarySkill = ref('')
+const selectedStrengths = ref<string[]>([])
+const name = ref('')
+const email = ref('')
 
-const removeSecondary = () => {
-  secondarySkill.value = ''
+const submitAttempted = ref(false)
+const isSubmitting = ref(false)
+const isSubmitted = ref(false)
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Errors show only after a submit attempt
+const errors = computed(() => {
+  if (!submitAttempted.value) return {} as Record<string, string>
+  const e: Record<string, string> = {}
+  if (!introduction.value.trim()) e.introduction = 'Required'
+  if (!availability.value) e.availability = 'Please choose your weekly availability'
+  if (!primarySkill.value) e.primarySkill = 'Please choose your 1st skill'
+  if (!name.value.trim()) e.name = 'Required'
+  if (!email.value.trim()) e.email = 'Required'
+  else if (!EMAIL_RE.test(email.value.trim())) e.email = 'Please enter a valid email address'
+  return e
+})
+
+const selectPrimary = (skill: string) => {
+  primarySkill.value = skill
+  if (secondarySkill.value === skill) secondarySkill.value = ''
 }
 
 const toggleStrength = (strength: string) => {
   const index = selectedStrengths.value.indexOf(strength)
-  if (index > -1) {
-    selectedStrengths.value.splice(index, 1)
-  } else if (selectedStrengths.value.length < 8) {
-    selectedStrengths.value.push(strength)
-  }
+  if (index > -1) selectedStrengths.value.splice(index, 1)
+  else if (selectedStrengths.value.length < MAX_STRENGTHS) selectedStrengths.value.push(strength)
 }
 
-const strengthsCount = computed(() => `${selectedStrengths.value.length}/8`)
-const strengthsString = computed(() => selectedStrengths.value.join(', '))
+const submitForm = async () => {
+  submitAttempted.value = true
+  if (Object.keys(errors.value).length) return
 
-const submitForm = async (formData: any) => {
-  console.log('=== FORM SUBMISSION START ===')
-  console.log('Raw FormKit data:', formData)
-  console.log('Primary skill:', primarySkill.value)
-  console.log('Secondary skill:', secondarySkill.value)
-  console.log('Selected strengths:', selectedStrengths.value)
-
+  isSubmitting.value = true
   try {
-    // Extract data from nested FormKit structure
-    const stepData = Object.values(formData)[0] as any
-
-    // Build Airtable payload
     const airtablePayload = {
       fields: {
-        'Bio': stepData.about_you?.introduction || stepData.about_you?.bio || '',
+        'Bio': introduction.value.trim(),
         'Weekly hours': availability.value, // Single select - string
         'Skill 1': primarySkill.value,
         'Skill 2': secondarySkill.value,
         'Strengths': selectedStrengths.value, // Multi-select - array
-        'Name': stepData.finish?.name || '',
-        'Email': stepData.finish?.email || ''
+        'Name': name.value.trim(),
+        'Email': email.value.trim()
       }
     }
 
-    console.log('Airtable payload:', airtablePayload)
-    console.log('Payload as JSON:', JSON.stringify(airtablePayload, null, 2))
-
-    // Get Airtable credentials from environment variables
     const baseId = import.meta.env.PUBLIC_AIRTABLE_VOLUNTEER_INQUIRY_BASE_ID
     const tableName = import.meta.env.PUBLIC_AIRTABLE_VOLUNTEER_INQUIRY_TABLE_NAME
     const apiKey = import.meta.env.PUBLIC_AIRTABLE_API_ACCESS_KEY_Q226
-
-    // Build Airtable API endpoint
     const airtableUrl = `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableName)}`
-
-    console.log('Posting to:', airtableUrl)
 
     const response = await fetch(airtableUrl, {
       method: 'POST',
@@ -111,229 +95,168 @@ const submitForm = async (formData: any) => {
     })
 
     if (!response.ok) {
-      const error = await response.json()
-      console.error('Airtable submission error:', error)
+      console.error('Airtable submission error:', await response.json())
       alert('There was an error submitting your form. Please try again.')
       return
     }
 
-    const result = await response.json()
-    console.log('Airtable submission successful:', result)
-    console.log('=== FORM SUBMISSION END ===')
-
     isSubmitted.value = true
-
   } catch (error) {
     console.error('Network error:', error)
-    console.log('=== FORM SUBMISSION END ===')
     alert('There was an error submitting your form. Please check your connection and try again.')
+  } finally {
+    isSubmitting.value = false
   }
 }
+
+const fieldsetClass = 'p-3 sm:p-4 border border-p4a-body-text rounded-lg min-w-0'
+const legendClass = 'px-2 font-semibold text-xl text-p4a-ink'
+const inputClass = 'w-full px-3 py-2 rounded-md border border-p4a-muted bg-p4a-card text-p4a-deep focus:outline-none focus:ring-2 focus:ring-p4a-link'
+const skillGrid = 'grid grid-cols-[minmax(0,1fr)_3rem_3rem] sm:grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 items-center'
 </script>
 
 <template>
-  <div>
+  <div class="w-full">
     <div v-if="isSubmitted" class="text-center py-12">
       <h2 class="text-3xl font-bold text-p4a-ink mb-4">Thank you!</h2>
       <p class="text-lg">We've received your inquiry and will be in touch soon.</p>
     </div>
 
-    <FormKit
-      v-if="!isSubmitted"
-      type="form"
-      @submit="submitForm"
-      :plugins="[createMultiStepPlugin()]"
-      :actions="false"
+    <form
+      v-else
+      novalidate
+      class="mt-6 grid gap-6 lg:grid-cols-2 sm:p-6 sm:bg-p4a-surface sm:rounded-xl sm:shadow-lg"
+      @submit.prevent="submitForm"
     >
-      <FormKit
-        type="multi-step"
-        :allow-incomplete="true"
-        tab-style="progress"
-      >
-        <p class="text-sm mb-6 text-center text-p4a-faint">All entries are required</p>
+      <!-- About you -->
+      <fieldset :class="fieldsetClass">
+        <legend :class="legendClass">Tell us about yourself</legend>
+        <textarea
+          id="volunteer-introduction"
+          v-model="introduction"
+          rows="7"
+          :class="[inputClass, 'resize-y']"
+          :aria-invalid="!!errors.introduction"
+        />
+        <p v-if="errors.introduction" class="text-sm text-p4a-danger mt-1">{{ errors.introduction }}</p>
+      </fieldset>
 
-        <FormKit type="step" name="about_you" label="About you">
-          <!-- Introduction -->
-          <FormKit
-            type="textarea"
-            name="introduction"
-            label="Tell us about yourself"
-            validation="required"
-            rows="4"
-            :classes="{
-              outer: 'mb-8',
-              fieldset: 'border border-p4a-body-text rounded-lg p-4',
-              legend: 'px-2 font-semibold text-p4a-subtle',
-              inner: 'mt-1',
-              input: 'py-2'
-            }"
-          />
+      <!-- Weekly availability -->
+      <fieldset :class="fieldsetClass">
+        <legend :class="legendClass">Weekly availability</legend>
+        <p class="text-sm mb-4">How much time can you realistically contribute per week?</p>
+        <div class="space-y-2">
+          <label v-for="option in availabilityOptions" :key="option" class="flex items-center cursor-pointer">
+            <input type="radio" name="availability" v-model="availability" :value="option" class="w-5 h-5 mr-3" />
+            <span class="text-p4a-subtle">{{ option }}</span>
+          </label>
+        </div>
+        <p v-if="errors.availability" class="text-sm text-p4a-danger mt-2">{{ errors.availability }}</p>
+      </fieldset>
 
-          <!-- Weekly Availability -->
-          <fieldset class="mb-8 p-4 border border-p4a-body-text rounded-lg">
-            <legend class="px-2 font-semibold text-p4a-subtle">Weekly availability</legend>
-            <p class="text-sm mb-4">How much time can you realistically contribute per week?</p>
+      <!-- Skills -->
+      <fieldset :class="fieldsetClass">
+        <legend :class="legendClass">Tell us what you like to do</legend>
+        <p class="text-sm mb-1">Choose your 1st favorite skill and optionally choose your 2nd favorite skill</p>
+        <p class="text-sm italic text-p4a-faint mb-4">Most people are flexible in at least one other area.</p>
 
-            <div class="space-y-2">
-              <label v-for="option in availabilityOptions" :key="option.value" class="flex items-center">
-                <input
-                  type="radio"
-                  name="availability"
-                  v-model="availability"
-                  :value="option.value"
-                  class="w-5 h-5 mr-3 text-p4a-link"
-                  required
-                />
-                <span class="text-p4a-subtle">{{ option.label }}</span>
-              </label>
+        <div class="space-y-3">
+          <div :class="[skillGrid, 'font-semibold text-sm sm:text-base']">
+            <div></div>
+            <div class="text-center">First</div>
+            <div class="text-center">Second</div>
+          </div>
+          <div v-for="skill in skills" :key="skill" :class="skillGrid">
+            <div>{{ skill }}</div>
+            <div class="flex justify-center">
+              <input
+                type="radio"
+                name="primarySkill"
+                :value="skill"
+                :checked="primarySkill === skill"
+                :aria-label="`${skill}: first`"
+                class="w-5 h-5"
+                @change="selectPrimary(skill)"
+              />
             </div>
-          </fieldset>
-
-          <!-- Hidden field to capture availability in FormKit structure -->
-          <FormKit type="hidden" name="availability" v-model="availability" />
-        </FormKit>
-
-        <FormKit type="step" name="skills" label="Skills">
-          <!-- Hidden fields to capture custom data in FormKit structure -->
-          <FormKit type="hidden" name="primarySkill" v-model="primarySkill" />
-          <FormKit type="hidden" name="secondarySkill" v-model="secondarySkill" />
-          <FormKit type="hidden" name="strengths" v-model="strengthsString" />
-
-          <!-- Contribution -->
-          <fieldset class="mb-12 p-4 border border-p4a-body-text rounded-lg min-w-0">
-            <legend class="px-2 font-semibold text-xl">Tell us what you like to do</legend>
-            <p class="text-sm mb-1">Choose your 1st favorite skill and optionally choose your 2nd favorite skill</p>
-            <p class="text-sm italic text-p4a-faint mb-4">Most people are flexible in at least one other area.</p>
-
-            <div class="space-y-3">
-              <div class="grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 sm:grid-cols-[minmax(0,1fr)_100px_100px] sm:gap-4 items-center font-semibold mb-2">
-                <div></div>
-                <div class="text-center">First</div>
-                <div class="text-center">Second</div>
-              </div>
-
-              <div v-for="skill in skills" :key="skill" class="grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 sm:grid-cols-[minmax(0,1fr)_100px_100px] sm:gap-4 items-center">
-                <div>{{ skill }}</div>
-                <div class="flex justify-center">
-                  <input
-                    type="radio"
-                    :value="skill"
-                    v-model="primarySkill"
-                    class="w-5 h-5"
-                    required
-                  />
-                </div>
-                <div class="flex justify-center">
-                  <input
-                    type="radio"
-                    :value="skill"
-                    v-model="secondarySkill"
-                    :disabled="primarySkill === skill"
-                    class="w-5 h-5"
-                  />
-                </div>
-              </div>
+            <div class="flex justify-center">
+              <input
+                type="radio"
+                name="secondarySkill"
+                :value="skill"
+                v-model="secondarySkill"
+                :disabled="primarySkill === skill"
+                :aria-label="`${skill}: second`"
+                class="w-5 h-5 disabled:opacity-30"
+              />
             </div>
-
-            <div v-if="showRemoveLink" class="mt-3 grid grid-cols-[minmax(0,1fr)_4rem_4rem] gap-2 sm:grid-cols-[minmax(0,1fr)_100px_100px] sm:gap-4">
-              <div></div>
-              <div></div>
-              <div class="flex justify-center">
-                <button
-                  type="button"
-                  @click="removeSecondary"
-                  class="text-p4a-link hover:text-p4a-ink text-sm"
-                >
-                  Remove
-                </button>
-              </div>
+          </div>
+          <div v-if="secondarySkill" :class="skillGrid">
+            <div></div>
+            <div></div>
+            <div class="flex justify-center">
+              <button type="button" class="text-p4a-link hover:text-p4a-ink text-sm" @click="secondarySkill = ''">Remove</button>
             </div>
-          </fieldset>
+          </div>
+        </div>
+        <p v-if="errors.primarySkill" class="text-sm text-p4a-danger mt-2">{{ errors.primarySkill }}</p>
+      </fieldset>
 
-          <!-- Strengths -->
-          <fieldset class="mb-8 p-4 border border-p4a-body-text rounded-lg min-w-0">
-            <legend class="px-2 font-semibold text-xl">Tell us your strengths</legend>
-            <p class="text-sm mb-4">Select up to 8 strengths that describe how you naturally show up</p>
+      <!-- Strengths -->
+      <fieldset :class="fieldsetClass">
+        <legend :class="legendClass">Tell us your strengths</legend>
+        <p class="text-sm mb-4">Select up to {{ MAX_STRENGTHS }} strengths that describe how you naturally show up</p>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button
+            v-for="strength in strengths"
+            :key="strength"
+            type="button"
+            :aria-pressed="selectedStrengths.includes(strength)"
+            :disabled="!selectedStrengths.includes(strength) && selectedStrengths.length >= MAX_STRENGTHS"
+            :class="[
+              'px-4 py-2 rounded-full text-sm font-medium transition-colors border',
+              selectedStrengths.includes(strength)
+                ? 'bg-p4a-body-text text-white border-p4a-link'
+                : 'bg-p4a-muted text-white border-p4a-muted hover:bg-p4a-accent hover:border-p4a-accent',
+              (!selectedStrengths.includes(strength) && selectedStrengths.length >= MAX_STRENGTHS)
+                ? 'opacity-50 cursor-not-allowed'
+                : 'cursor-pointer'
+            ]"
+            @click="toggleStrength(strength)"
+          >
+            {{ strength }}
+          </button>
+        </div>
+        <p class="text-sm">Selected: {{ selectedStrengths.length }}/{{ MAX_STRENGTHS }}</p>
+      </fieldset>
 
-            <div class="flex flex-wrap gap-2 mb-3">
-              <button
-                v-for="strength in strengths"
-                :key="strength"
-                type="button"
-                @click="toggleStrength(strength)"
-                :class="[
-                  'px-4 py-2 rounded-full text-sm font-medium transition-colors border',
-                  selectedStrengths.includes(strength)
-                    ? 'bg-p4a-body-text text-white border-p4a-link'
-                    : 'bg-p4a-muted text-white border-p4a-muted hover:bg-p4a-accent hover:text-white hover:border-p4a-accent',
-                  (!selectedStrengths.includes(strength) && selectedStrengths.length >= 8)
-                    ? 'opacity-50 cursor-not-allowed'
-                    : 'cursor-pointer'
-                ]"
-                :disabled="!selectedStrengths.includes(strength) && selectedStrengths.length >= 8"
-              >
-                {{ strength }}
-              </button>
-            </div>
+      <!-- Name -->
+      <fieldset :class="fieldsetClass">
+        <legend :class="legendClass">Full name</legend>
+        <input id="volunteer-name" v-model="name" type="text" autocomplete="name" :class="inputClass" :aria-invalid="!!errors.name" />
+        <p v-if="errors.name" class="text-sm text-p4a-danger mt-1">{{ errors.name }}</p>
+      </fieldset>
 
-            <p class="text-sm">Selected: {{ strengthsCount }}</p>
-          </fieldset>
-        </FormKit>
+      <!-- Email -->
+      <fieldset :class="fieldsetClass">
+        <legend :class="legendClass">Email address</legend>
+        <input id="volunteer-email" v-model="email" type="email" autocomplete="email" :class="inputClass" :aria-invalid="!!errors.email" />
+        <p v-if="errors.email" class="text-sm text-p4a-danger mt-1">{{ errors.email }}</p>
+      </fieldset>
 
-        <FormKit type="step" name="finish" label="Finish">
-          <!-- Name -->
-          <FormKit
-            type="text"
-            name="name"
-            label="Full Name"
-            validation="required"
-            :classes="{
-              outer: 'mb-8',
-              fieldset: 'border border-p4a-body-text rounded-lg p-4',
-              legend: 'px-2 font-semibold text-p4a-subtle',
-              inner: 'mt-1',
-              input: 'py-2'
-            }"
-          />
-
-          <!-- Email -->
-          <FormKit
-            type="email"
-            name="email"
-            label="Email Address"
-            validation="required|email"
-            :classes="{
-              outer: 'mb-8',
-              fieldset: 'border border-p4a-body-text rounded-lg p-4',
-              legend: 'px-2 font-semibold text-p4a-subtle',
-              inner: 'mt-1',
-              input: 'py-2'
-            }"
-          />
-
-          <template #stepNext>
-            <FormKit
-              type="submit"
-              label="Submit Inquiry"
-            />
-          </template>
-        </FormKit>
-      </FormKit>
-    </FormKit>
+      <div class="lg:col-span-2 flex items-center justify-between gap-3">
+        <p class="text-sm text-p4a-faint">
+          <span v-if="Object.keys(errors).length" class="text-p4a-danger">Please fix the fields marked above.</span>
+          <span v-else>All entries are required except 2nd skill and strengths</span>
+        </p>
+        <button
+          type="submit"
+          :disabled="isSubmitting"
+          class="px-6 py-2 bg-p4a-link text-white rounded-md hover:bg-p4a-ink transition-colors font-semibold disabled:opacity-50"
+        >
+          {{ isSubmitting ? 'Submitting…' : 'Submit your application' }}
+        </button>
+      </div>
+    </form>
   </div>
 </template>
-
-<style scoped>
-/* Force Jost font family on FormKit elements */
-:deep(.formkit-outer),
-:deep(.formkit-wrapper),
-:deep(.formkit-inner),
-:deep(input),
-:deep(textarea),
-:deep(label),
-:deep(button),
-:deep(h3),
-:deep(p) {
-  font-family: "Jost", system-ui, -apple-system, sans-serif !important;
-}
-</style>
